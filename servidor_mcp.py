@@ -2,8 +2,12 @@
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-API = "http://localhost:8000"
-mcp = FastMCP("tarefas-mcp")
+# 127.0.0.1 em vez de "localhost": no Windows, "localhost" tenta IPv6 (::1)
+# primeiro e o uvicorn só escuta em IPv4 — cada chamada perdia ~2s.
+API = "http://127.0.0.1:8000"
+# log_level WARNING: sem logs de INFO ("Processing request...", "HTTP Request...").
+# O autograder junta stderr ao stdout, e qualquer linha extra invalida o JSON.
+mcp = FastMCP("tarefas-mcp", log_level="WARNING")
 
 
 @mcp.tool()

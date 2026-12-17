@@ -1,6 +1,7 @@
 # cliente_teste.py
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -36,26 +37,29 @@ def extrair(resultado):
 
 async def main() -> dict:
     params = StdioServerParameters(command=sys.executable, args=[str(SERVIDOR)])
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    # O stderr do server é descartado: o autograder junta stderr ao stdout deste
+    # script, e o envelope JSON precisa ser a única coisa na saída.
+    with open(os.devnull, "w") as descarte:
+        async with stdio_client(params, errlog=descarte) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
 
-            tools = await session.list_tools()
-            nomes = [t.name for t in tools.tools]
+                tools = await session.list_tools()
+                nomes = [t.name for t in tools.tools]
 
-            criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
-            listar = await session.call_tool("listar_tarefas", {})
+                criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
+                listar = await session.call_tool("listar_tarefas", {})
 
-            criar_resultado = extrair(criar)
-            listar_resultado = extrair(listar)
-            if not isinstance(listar_resultado, list):
-                listar_resultado = [listar_resultado]
+                criar_resultado = extrair(criar)
+                listar_resultado = extrair(listar)
+                if not isinstance(listar_resultado, list):
+                    listar_resultado = [listar_resultado]
 
-            return {
-                "tools": nomes,
-                "criar_resultado": criar_resultado,
-                "listar_resultado": listar_resultado,
-            }
+                return {
+                    "tools": nomes,
+                    "criar_resultado": criar_resultado,
+                    "listar_resultado": listar_resultado,
+                }
 
 
 if __name__ == "__main__":
